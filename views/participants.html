@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Participants · Eventide</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="/">Eventide</a><nav id="nav" aria-label="Main"></nav></div></header>
+<main class="wrap">
+<div class="head"><div><h1 id="title">Participants</h1><p id="sub" class="meta"></p></div><a class="btn alt" href="/dashboard">Back to dashboard</a></div>
+<div id="msg" class="notice" hidden role="alert"></div>
+<div id="box"><p class="empty">Loading…</p></div>
+
+</main>
+<footer class="foot">Eventide · Online Event Management and Registration</footer>
+<script src="/js/app.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get('id');
+init({ role: 'organizer' }).then(async (u) => {
+  if (!u) return;
+  try {
+    const { event: e, participants } = await api(`/api/events/${encodeURIComponent(id)}/participants`);
+    $('#title').textContent = e.title;
+    $('#sub').textContent = `${e.registered_count} registered · ${e.seats_left} seats left of ${e.capacity}`;
+    $('#box').innerHTML = participants.length
+      ? `<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Registration ID</th><th>Registered</th><th>Status</th></tr></thead><tbody>` +
+        participants.map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.email)}</td><td><code>${esc(p.registration_code)}</code></td>
+          <td>${esc(fmtStamp(p.registered_at))}</td>
+          <td><span class="tag ${p.status === 'registered' ? 'ok' : 'off'}">${p.status}</span></td></tr>`).join('') + '</tbody></table></div>'
+      : '<p class="empty">No one has registered for this event yet.</p>';
+  } catch (e) { notice($('#msg'), e.message); $('#box').innerHTML = ''; }
+});
+</script>
+</body>
+</html>

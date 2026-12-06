@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browse events · Eventide</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="/">Eventide</a><nav id="nav" aria-label="Main"></nav></div></header>
+<main class="wrap">
+<div class="head"><h1>Browse events</h1></div>
+<form id="f" class="search">
+  <input id="q" type="search" placeholder="Search by title, venue or topic" aria-label="Search events" maxlength="100">
+  <button type="submit">Search</button>
+  <button type="button" class="alt" id="clear">Clear</button>
+</form>
+<p id="count" class="hint" aria-live="polite"></p>
+<div id="list" class="cards"></div>
+
+</main>
+<footer class="foot">Eventide · Online Event Management and Registration</footer>
+<script src="/js/app.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+$('#q').value = params.get('q') || '';
+async function load() {
+  const q = $('#q').value.trim();
+  history.replaceState(null, '', q ? '/events?q=' + encodeURIComponent(q) : '/events');
+  try {
+    const { events } = await api('/api/events?q=' + encodeURIComponent(q));
+    $('#count').textContent = q ? `${events.length} result(s) for “${q}”` : `${events.length} event(s)`;
+    $('#list').innerHTML = events.length ? events.map(eventCard).join('') : '<p class="empty">No events match your search. Try a different word.</p>';
+  } catch (e) { $('#list').innerHTML = '<p class="notice error">Could not load events.</p>'; }
+}
+$('#f').addEventListener('submit', (ev) => { ev.preventDefault(); load(); });
+$('#clear').addEventListener('click', () => { $('#q').value = ''; load(); });
+init().then(load);
+</script>
+</body>
+</html>

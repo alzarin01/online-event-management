@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event form · Eventide</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="/">Eventide</a><nav id="nav" aria-label="Main"></nav></div></header>
+<main class="wrap">
+<div class="panel" style="max-width:640px;margin:0 auto">
+  <h1 id="heading">Create event</h1>
+  <div id="msg" class="notice" hidden role="alert"></div>
+  <form id="f" novalidate>
+    <label for="title">Title</label>
+    <input id="title" maxlength="100" required>
+    <label for="description">Description</label>
+    <textarea id="description" maxlength="2000" required></textarea>
+    <div class="grid2">
+      <div><label for="event_date">Date</label><input id="event_date" type="date" required></div>
+      <div><label for="event_time">Time</label><input id="event_time" type="time" required></div>
+    </div>
+    <label for="venue">Venue</label>
+    <input id="venue" maxlength="120" required>
+    <label for="deadline">Registration deadline</label>
+    <input id="deadline" type="datetime-local" required>
+    <p class="hint">Shown in your local time zone. Registration closes at this moment.</p>
+    <div class="grid2">
+      <div><label for="capacity">Maximum capacity</label><input id="capacity" type="number" min="1" max="100000" step="1" required></div>
+      <div><label for="fee">Registration fee ($)</label><input id="fee" type="number" min="0" max="100000" step="0.01" value="0" required></div>
+    </div>
+    <p class="hint">Use 0 for a free event. Fees are displayed only; payment is not processed.</p>
+    <div class="actions"><button type="submit">Save event</button><a class="btn alt" href="/dashboard">Cancel</a></div>
+  </form>
+</div>
+
+</main>
+<footer class="foot">Eventide · Online Event Management and Registration</footer>
+<script src="/js/app.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get('id');
+const toLocalInput = (iso) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+init({ role: 'organizer' }).then(async (u) => {
+  if (!u || !id) return;
+  $('#heading').textContent = 'Edit event';
+  try {
+    const { event: e } = await api('/api/events/' + encodeURIComponent(id));
+    if (!e.is_owner) { location.href = '/dashboard'; return; }
+    $('#title').value = e.title; $('#description').value = e.description;
+    $('#event_date').value = e.event_date; $('#event_time').value = e.event_time;
+    $('#venue').value = e.venue; $('#deadline').value = toLocalInput(e.registration_deadline);
+    $('#capacity').value = e.capacity; $('#fee').value = e.fee;
+  } catch (err) { notice($('#msg'), err.message); }
+});
+$('#f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const msg = $('#msg'); clearNotice(msg);
+  const v = (k) => $('#' + k).value.trim();
+  const capacity = Number(v('capacity')), fee = Number(v('fee'));
+  if (v('title').length < 3) return notice(msg, 'Title must be at least 3 characters.');
+  if (v('description').length < 10) return notice(msg, 'Description must be at least 10 characters.');
+  if (!v('event_date') || !v('event_time')) return notice(msg, 'Choose the event date and time.');
+  if (v('venue').length < 2) return notice(msg, 'Enter the venue.');
+  if (!v('deadline')) return notice(msg, 'Choose a registration deadline.');
+  if (!Number.isInteger(capacity) || capacity < 1) return notice(msg, 'Capacity must be a whole number of at least 1.');
+  if (v('fee') === '' || !(fee >= 0)) return notice(msg, 'Fee must be 0 or more.');
+  const body = {
+    title: v('title'), description: v('description'), event_date: v('event_date'), event_time: v('event_time'),
+    venue: v('venue'), registration_deadline: new Date(v('deadline')).toISOString(), capacity, fee
+  };
+  try {
+    if (id) await api('/api/events/' + encodeURIComponent(id), 'PUT', body);
+    else await api('/api/events', 'POST', body);
+    location.href = '/dashboard';
+  } catch (e) { notice(msg, e.message); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign up · Eventide</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="/">Eventide</a><nav id="nav" aria-label="Main"></nav></div></header>
+<main class="wrap">
+<div class="panel narrow">
+  <h1>Create an account</h1>
+  <div id="msg" class="notice" hidden role="alert"></div>
+  <form id="f" novalidate>
+    <label for="name">Full name</label>
+    <input id="name" autocomplete="name" maxlength="60" required>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" maxlength="120" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="new-password" maxlength="72" required>
+    <p class="hint">At least 8 characters, with a letter and a number.</p>
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" type="password" autocomplete="new-password" maxlength="72" required>
+    <label id="rolelabel">I want to</label>
+    <div class="radios" role="radiogroup" aria-labelledby="rolelabel">
+      <label><input type="radio" name="role" value="participant" checked> Attend events</label>
+      <label><input type="radio" name="role" value="organizer"> Organize events</label>
+    </div>
+    <button type="submit">Sign up</button>
+  </form>
+  <p class="hint">Already registered? <a href="/login">Log in</a>.</p>
+</div>
+
+</main>
+<footer class="foot">Eventide · Online Event Management and Registration</footer>
+<script src="/js/app.js"></script>
+<script>
+init().then((u) => { if (u) location.href = '/'; });
+$('#f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const msg = $('#msg'); clearNotice(msg);
+  const name = $('#name').value.trim(), email = $('#email').value.trim();
+  const password = $('#password').value, role = document.querySelector('input[name=role]:checked').value;
+  if (name.length < 2) return notice(msg, 'Enter your name (at least 2 characters).');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return notice(msg, 'Enter a valid email address.');
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) return notice(msg, 'Password must be at least 8 characters and include a letter and a number.');
+  if (password !== $('#confirm').value) return notice(msg, 'Passwords do not match.');
+  try {
+    const { user } = await api('/api/auth/register', 'POST', { name, email, password, role });
+    location.href = user.role === 'organizer' ? '/dashboard' : '/events';
+  } catch (e) { notice(msg, e.message); }
+});
+</script>
+</body>
+</html>

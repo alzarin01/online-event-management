@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home · Eventide</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="/">Eventide</a><nav id="nav" aria-label="Main"></nav></div></header>
+<main class="wrap">
+<section class="hero">
+  <h1>Find an event. Take a seat.</h1>
+  <p>Browse workshops, meetups and community events, see how many seats are left, and register in one step.</p>
+  <form class="search" action="/events" method="get">
+    <input type="search" name="q" placeholder="Search by title, venue or topic" aria-label="Search events" maxlength="100">
+    <button type="submit">Search</button>
+  </form>
+</section>
+<h2>Open for registration</h2>
+<div id="list" class="cards"></div>
+<p><a href="/events">See all events</a></p>
+
+</main>
+<footer class="foot">Eventide · Online Event Management and Registration</footer>
+<script src="/js/app.js"></script>
+<script>
+init().then(async () => {
+  const list = $('#list');
+  try {
+    const { events } = await api('/api/events');
+    const open = events.filter((e) => e.registration_open).slice(0, 3);
+    list.innerHTML = open.length ? open.map(eventCard).join('') : '<p class="empty">No events are open for registration right now.</p>';
+  } catch (e) { list.innerHTML = '<p class="notice error">Could not load events.</p>'; }
+});
+</script>
+</body>
+</html>

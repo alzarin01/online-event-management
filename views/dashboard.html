@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organizer dashboard · Eventide</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="/">Eventide</a><nav id="nav" aria-label="Main"></nav></div></header>
+<main class="wrap">
+<div class="head"><h1 id="heading">Your events</h1><a class="btn" href="/event-form">Create event</a></div>
+<div id="msg" class="notice" hidden role="alert"></div>
+<div id="box"><p class="empty">Loading…</p></div>
+
+</main>
+<footer class="foot">Eventide · Online Event Management and Registration</footer>
+<script src="/js/app.js"></script>
+<script>
+async function load() {
+  try {
+    const { events } = await api('/api/events/mine');
+    const isAdmin = currentUser.role === 'admin';
+    if (isAdmin) $('#heading').textContent = 'All events (admin)';
+    if (!events.length) { $('#box').innerHTML = '<p class="empty">You have not created any events yet. Use “Create event” to add your first one.</p>'; return; }
+    $('#box').innerHTML = `<div class="tablewrap"><table><thead><tr><th>Event</th><th>Date</th><th>Registered</th><th>Register by</th>${isAdmin ? '<th>Organizer</th>' : ''}<th>Actions</th></tr></thead><tbody>` +
+      events.map((e) => `<tr>
+        <td><a href="/event?id=${e.id}">${esc(e.title)}</a></td>
+        <td>${esc(fmtDate(e.event_date, e.event_time))}</td>
+        <td>${e.registered_count} / ${e.capacity}</td>
+        <td>${esc(fmtStamp(e.registration_deadline))}</td>
+        ${isAdmin ? `<td>${esc(e.organizer_name)}</td>` : ''}
+        <td><div class="actions">
+          <a class="btn small alt" href="/participants?id=${e.id}">Participants</a>
+          <a class="btn small alt" href="/event-form?id=${e.id}">Edit</a>
+          <button class="small danger" data-del="${e.id}" data-title="${esc(e.title)}" type="button">Delete</button>
+        </div></td></tr>`).join('') + '</tbody></table></div>';
+  } catch (e) { notice($('#msg'), e.message); $('#box').innerHTML = ''; }
+}
+$('#box').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-del]');
+  if (!b) return;
+  if (!confirm(`Delete “${b.dataset.title}”? All its registrations will be removed too.`)) return;
+  try { await api('/api/events/' + b.dataset.del, 'DELETE'); notice($('#msg'), 'Event deleted.', 'success'); await load(); }
+  catch (e) { notice($('#msg'), e.message); }
+});
+init({ role: 'organizer' }).then((u) => { if (u) load(); });
+</script>
+</body>
+</html>
