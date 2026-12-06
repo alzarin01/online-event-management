@@ -4,7 +4,7 @@
   "description": "Online Event Management and Registration System (Express + SQLite)",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
+  "engines": { "node": "22.x" },
   "license": "MIT",
   "dependencies": {
     "bcryptjs": "^2.4.3",
